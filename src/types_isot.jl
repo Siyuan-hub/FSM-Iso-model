@@ -12,10 +12,8 @@ struct Input{T}
     Ua::Vector{T}
     Ps::Vector{T}
     Iso::Vector{T}
-    runoffpeak::Vector{T}
     TaDay::Vector{T}
 end
-
 
 Base.@kwdef struct Constants{T}
 
@@ -39,12 +37,10 @@ Base.@kwdef struct Constants{T}
     rho_ice::T = 917.     # Density of ice (kg/m^3)
     rho_wat::T = 1000.    # Density of water (kg/m^3)
     sb::T = 5.67e-8       # Stefan-Boltzmann constant (W/m^2/K^4)
-    #Tm::T = 273.15        # Melting point (K)
-    Tm::T = 272.85    # Melting point (K) 
+    Tm::T = 273.15        # Melting point (K)
     vkman::T = 0.4        # Von Karman constant
 
 end
-
 
 Base.@kwdef mutable struct EBM{T}
 
@@ -66,31 +62,29 @@ Base.@kwdef mutable struct EBM{T}
     Dzsoil::Vector{T} = [0.1, 0.2, 0.4, 0.8]
 
     # Temperature measurement height (m)
-    zT::T = 2.0
+    zT::T = 10
 
     # Wind measurement height (m)
-    zU::T = 23.0
+    zU::T = 10
 
     # Subtract snow depth from measurement height
     zvar::Bool = true
 
     ### Snow parameters #######################################################
+    # asmn, tmlt, Wirr, frac_A, frac_Ck, frac_ε2 and Tas default to the best
+    # calibrated parameter set.
 
     # Maximum albedo for fresh snow
-    #asmx::T = 0.8
-    asmx::T = 0.90
+    asmx::T = 0.9
 
     # Minimum albedo for melting snow
-    #asmn::T = 0.5
-    asmn::T = 0.66
-
+    asmn::T = 0.584640532
 
     # Stability slope parameter
     bstb::T = 5
 
     # Snow thermal conductivity exponent
-   # bthr::T = 2
-   bthr::T = 1.5
+    bthr::T = 2
 
     # Snow cover fraction depth scale (m)
     hfsn::T = 0.1
@@ -105,58 +99,50 @@ Base.@kwdef mutable struct EBM{T}
     rhof::T = 90
 
     # Maximum density for cold snow (kg/m^3)
-    #rcld::T = 300
     rcld::T = 270
 
     # Maximum density for melting snow (kg/m^3)
-    #rmlt::T = 500
-    rmlt::T = 340
+    rmlt::T = 400
 
     # Snowfall to refresh albedo (kg/m^2)
-   # Salb::T = 10
-    Salb::T = 2
-
+    Salb::T = 2.0
 
     # Albedo decay temperature threshold (C)
     Talb::T = -2
 
     # Cold snow albedo decay timescale (h)
-    #tcld::T = 1000
-   tcld::T = 1600
+    tcld::T = 1000
 
     # Melting snow albedo decay timescale (h)
-    #tmlt::T = 100
-    tmlt::T = 250
+    tmlt::T = 365.4171115
 
     # Snow compaction time scale (h)
     trho::T = 250
 
     # Irreducible liquid water content of snow
-    #Wirr::T = 0.03
-    Wirr::T = 0.01
+    Wirr::T = 0.019234529
 
     # Snow roughness length (m)
     z0sn::T = 0.01
 
+    ### Isotope fractionation parameters ######################################
 
+    # Melt fractionation amplitude A (per mil, Eq. 16)
+    frac_A::T = 4.981477824
 
-    SWEmax::T = 0.0
+    # Kinetic coefficient for sublimation fractionation Ck (per mil)
+    frac_Ck::T = 11.82247305
 
+    # Melt fractionation offset above the temperature threshold, ε2 (per mil)
+    frac_ε2::T = 1.08804879
 
-    # Isotope fractionation params to calibrate
+    # Temperature threshold for melt fractionation, Tth (K)
+    Tas::T = 278.5499046
 
-    frac_A::T  = 2.57   
-    frac_k::T = 0.33 
-    frac_b::T  = 0.096  
-    frac_c::T  = 0.091  
-    frac_Ck::T = 5.976064273111075   # kinetic coefficient for sublimation (‰)
-    frac_ε2::T = 1.3   # sub-fractionation
-    Tas::T = 282.15 # sub-fractionation
-
-     εmelt::T = 0.0
-     εsub::T = 0.0
-     εfre::T =0.0
-
+    # Fractionation diagnostics of the current time step (per mil)
+    εmelt::T = 0.0
+    εsub::T = 0.0
+    εfre::T = 0.0
 
     ### Surface parameters ####################################################
 
@@ -206,56 +192,44 @@ Base.@kwdef mutable struct EBM{T}
     # Number of snow layers
     Nsnow::Int = 0
 
-    # initial ice cntent before melt
-    SiceIn::Vector{T} = [20.06, 50.82, 270.17]
-
     # Ice content of snow layers (kg/m^2)
     Sice::Vector{T} = fill(0, Nsmax)
-
 
     # Isotope concentration of ice content for snow layers (kg/m^2)
     IceIso::Vector{T} = fill(0, Nsmax)
 
-
     # Liquid content of snow layers (kg/m^2)
     Sliq::Vector{T} = fill(0, Nsmax)
 
-
     # Isotope concentration of liquid content for snow layers (kg/m^2)
-    LiqIso::Vector{T} = fill(0, Nsmax)   
+    LiqIso::Vector{T} = fill(0, Nsmax)
 
-    # Isotope concentration of snowmelt for snow layers 
-    MeltIso::Vector{T} = fill(0, Nsmax) 
+    # Isotope concentration of snowmelt for snow layers
+    MeltIso::Vector{T} = fill(0, Nsmax)
 
-    #  snowmelt for snow layers (kg/m^2)
-    MeltLayer::Vector{T} = fill(0, Nsmax) 
+    # Snowmelt for snow layers (kg/m^2)
+    MeltLayer::Vector{T} = fill(0, Nsmax)
 
-    #  maximum SWE (mm)
-    SWEpeak::T = 0.0
-
-    #snow density of layers
+    # Snow density of layers (kg/m^3)
     rhosL::Vector{T} = fill(0, Nsmax)
 
     # Isotope concentration of SWE for snow layers
-    SWEIsoL::Vector{T} = fill(0, Nsmax)  
+    SWEIsoL::Vector{T} = fill(0, Nsmax)
 
     # SWE for snow layers
-    SWEL::Vector{T} = fill(0, Nsmax)  
+    SWEL::Vector{T} = fill(0, Nsmax)
 
-
-
-    #Runoff
+    # Runoff (kg/m^2)
     Roff::T = 0.0
 
-    #Runoff isotope
+    # Runoff isotope composition
     RoffIso::T = 0.0
 
    # Isotope concentration of sublimation for snow layers (kg/m^2)
-   EIso::Vector{T} = fill(0, Nsmax) 
+   EIso::Vector{T} = fill(0, Nsmax)
 
    # sublimation for snow layers (kg/m^2)
-   Elayer::Vector{T} = fill(0, Nsmax) 
-
+   Elayer::Vector{T} = fill(0, Nsmax)
 
     # Volumetric moisture content of soil layers
     theta::Vector{T} = fill(0.5 * Vsat, Nsoil)
@@ -338,7 +312,6 @@ Base.@kwdef mutable struct EBM{T}
 
     # Surface melt rate (kg/m^2/s)
     Melt::T = 0
-
 
     # Net radiation (W/m^2)
     Rnet::T = 0

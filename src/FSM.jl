@@ -1,9 +1,4 @@
 module FSM
-__precompile__()
-
-using Debugger
-
-#const fsm_file = joinpath(dirname(@__FILE__), "..", "fortran", "FSM")
 
 include("constants.jl")
 include("types_isot.jl")

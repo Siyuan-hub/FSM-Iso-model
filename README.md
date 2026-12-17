@@ -52,7 +52,7 @@ include("surf_exch.jl")
 include("surf_ebal.jl")
 include("snow_iso.jl")
 include("soil.jl")
-````
+```
 
 Required Julia packages used in the current workflow include:
 
@@ -66,45 +66,47 @@ Depending on your Julia environment, you may also need to install any additional
 
 ## Running the model
 
-A calibration and simulation workflow is currently provided through `src/calibration.jl`. In its present form, this script:
+The calibration workflow used in the paper is provided through `src/calibration.jl` (run it with `julia src/calibration.jl`). This script:
 
-1. loads forcing and observation data from a CSV file,
+1. loads the forcing and observation data from `data/`,
 2. constructs the model input structure,
-3. samples parameter sets,
-4. runs Monte Carlo calibration,
-5. evaluates model performance against observed SWE and runoff isotope data,
-6. writes calibration results and best simulations to output files.
-
-At present, the forcing file path in `src/calibration.jl` is hard-coded, so it should be edited before running the model on another system.
+3. runs the model for 15,000 Monte Carlo parameter sets drawn uniformly within the parameter ranges,
+4. evaluates each run against the four calibration objectives defined in `src/FSMcalibration.jl`: SWE, daily melt flux (simulated hourly melt flux summed per calendar day against the daily lysimeter totals), δ18O in SWE and flux-weighted daily δ18O in melt flux, each as RMSE normalised by the standard deviation of the observations, combined into DE,
+5. writes all runs sorted by DE (`calibration_all_15000.csv`), the 150 behavioural runs (`calibration_top150.csv`) and the best parameter set and simulation.
 
 ## Driving data
 
-The current implementation reads forcing data from a CSV file. The input structure defined in `types_isot.jl` expects the following variables:
+The model reads hourly forcing and observations from `data/input.csv`. The input structure defined in `types_isot.jl` expects the following forcing variables:
 
-| Variable     | Description                                 |
-| ------------ | ------------------------------------------- |
-| `year`       | Year                                        |
-| `month`      | Month                                       |
-| `day`        | Day                                         |
-| `hour`       | Hour                                        |
-| `SW`         | Incoming shortwave radiation                |
-| `LW`         | Incoming longwave radiation                 |
-| `Sf`         | Snowfall                                    |
-| `Rf`         | Rainfall                                    |
-| `Ta`         | Air temperature                             |
-| `RH`         | Relative humidity                           |
-| `Ua`         | Wind speed                                  |
-| `Ps`         | Surface air pressure                        |
-| `Iso`        | Isotopic composition of precipitation input |
-| `runoffpeak` | Runoff-related calibration/input variable   |
-| `TaDay`      | Daily air temperature metric                |
+| Variable | Description                                      | Units           |
+| -------- | ------------------------------------------------ | --------------- |
+| `year`   | Year                                             | –               |
+| `month`  | Month                                            | –               |
+| `day`    | Day                                              | –               |
+| `hour`   | Hour                                             | 0–23            |
+| `SW`     | Incoming shortwave radiation                     | W m⁻²           |
+| `LW`     | Incoming longwave radiation                      | W m⁻²           |
+| `Sf`     | Snowfall rate                                    | kg m⁻² s⁻¹      |
+| `Rf`     | Rainfall rate                                    | kg m⁻² s⁻¹      |
+| `Ta`     | Air temperature                                  | K               |
+| `RH`     | Relative humidity                                | %               |
+| `Ua`     | Wind speed                                       | m s⁻¹           |
+| `Ps`     | Surface air pressure                             | Pa              |
+| `Iso`    | δ18O of precipitation                            | ‰ (VSMOW)       |
+| `TaDay`  | Daily mean air temperature                       | K               |
 
-The `data/` directory currently includes:
+The calibration also reads the following observation columns (NaN where there is no observation):
 
-* `input_Kenttarova_iso_2020adjusted_wind adjust(modrunoffmeaniso).csv`
-* `SWEsnowdepth_obs.xlsx`
+| Variable         | Description                                    | Units     | Stored at |
+| ---------------- | ---------------------------------------------- | --------- | --------- |
+| `SWE_obs`        | Snow water equivalent                          | mm        | 00:00     |
+| `Iso_SWE_obs`    | Bulk δ18O of the snowpack                      | ‰ (VSMOW) | 12:00     |
+| `runoff_obs`     | Daily lysimeter melt flux (calendar-day total) | mm d⁻¹    | 12:00     |
+| `Iso_runoff_obs` | δ18O of the daily lysimeter melt flux          | ‰ (VSMOW) | 12:00     |
 
-These files provide an example forcing/observation dataset for the model workflow.
+The `data/` directory contains one file:
+
+* `input.csv`: hourly forcing and observations, 01/07/2019–30/06/2020 (SWE on 28 days, δ18O in SWE on 31 days, lysimeter melt flux and its δ18O on 46 days).
 
 ## Model outputs
 
@@ -119,10 +121,8 @@ The core model run returns time series of:
 
 The calibration workflow can also write:
 
-* Calibration summary tables,
-* Pareto/front or top-performing parameter sets,
-* Best-parameter files,
-* Best-simulation output time series.
+* Calibration summary tables (all runs with RMSE, NRMSE and DE),
+* The 150 behavioural (lowest DE) parameter sets.
 
 ## References
 
